@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Skyline Markets | Real-Time Stock Pulse</title>
+    <meta name="description" content="Live, elegant stock dashboard with real-time streaming quotes." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%231c1917'/%3E%3Cpath d='M30 75l18-30 16 20 18-40 8 14' stroke='%23facc15' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="relative min-h-screen overflow-hidden">
+    <div class="background-glow background-glow--left"></div>
+    <div class="background-glow background-glow--right"></div>
+    <div class="background-glow background-glow--top"></div>
+
+    <div id="app" class="relative z-10 flex min-h-screen flex-col">
+      <header class="px-6 pt-10 md:pt-12">
+        <div class="mx-auto flex max-w-6xl flex-col gap-8">
+          <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div class="flex items-center gap-5">
+              <span class="brand-badge shadow-xl animate-float-slow">
+                <svg viewBox="0 0 120 120" class="h-9 w-9 text-slate-50" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20 80L45 35l18 22 20-44 12 18" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <div>
+                <p class="text-xs uppercase tracking-[0.6em] text-slate-400">Skyline Markets</p>
+                <h1 class="text-3xl font-semibold tracking-tight text-slate-100 md:text-4xl">Real-Time Stock Pulse</h1>
+                <p class="mt-2 text-sm text-slate-400">AI-assisted market intelligence with live SignalR streaming and Alpha Vantage pricing.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-4">
+              <div class="status-pill status-pill--live">
+                <span class="status-pill__icon"></span>
+                <span>Live feed</span>
+              </div>
+              <div class="status-pill status-pill--neutral">
+                <iconify-icon data-icon="mdi:shield-check-outline" class="text-lg"></iconify-icon>
+                <span>Encrypted transport</span>
+              </div>
+              <button id="theme-toggle" type="button" class="theme-toggle">
+                <iconify-icon id="theme-icon" icon="lucide:moon" class="text-lg" aria-hidden="true"></iconify-icon>
+                <span class="theme-toggle__label">Dark</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card flex flex-wrap items-center gap-6 p-5 md:p-6 animate-fade-in">
+            <div class="flex items-center gap-3">
+              <iconify-icon data-icon="solar:calendar-line-duotone" class="text-xl text-primary/80"></iconify-icon>
+              <div>
+                <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Session overview</p>
+                <p class="text-sm font-medium text-slate-100">Nasdaq - realtime stream with simulated micro-movements</p>
+              </div>
+            </div>
+            <div class="ml-auto flex items-center gap-3">
+              <div id="connection-status" class="status-pill status-pill--inline">
+                <span class="status-pill__icon"></span>
+                <span>Live</span>
+              </div>
+              <div class="status-pill status-pill--neutral">
+                <iconify-icon data-icon="mdi:chip" class="text-lg"></iconify-icon>
+                <span>.NET 8 + SignalR</span>
+              </div>
+              <div class="status-pill status-pill--neutral hidden sm:flex">
+                <iconify-icon data-icon="mdi:clock-time-four-outline" class="text-lg"></iconify-icon>
+                <div>
+                  <span class="text-xs uppercase tracking-[0.25em] text-slate-400">Last updated</span>
+                  <span id="last-updated" class="text-sm font-medium leading-none text-slate-100">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 px-6 pb-16">
+        <div class="mx-auto grid max-w-6xl gap-8 xl:grid-cols-[320px_minmax(0,1fr)_320px]">
+          <aside class="space-y-6">
+            <section class="glass-card p-6 animate-slide-up">
+              <header class="mb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <iconify-icon data-icon="mdi:star-circle" class="text-xl text-primary/80"></iconify-icon>
+                  <h2 class="text-lg font-semibold text-slate-100">Your Watchlist</h2>
+                </div>
+                <span class="status-pill status-pill--inline status-pill--badge">
+                  <span class="status-pill__icon"></span>
+                  Live
+                </span>
+              </header>
+              <ul id="watchlist" class="flex flex-col gap-2"></ul>
+            </section>
+
+            <section class="glass-card p-6 animate-slide-up" style="animation-delay: 60ms;">
+              <header class="mb-4 flex items-center gap-3">
+                <span class="action-icon">
+                  <iconify-icon data-icon="mdi:lightning-bolt-outline"></iconify-icon>
+                </span>
+                <div>
+                  <h2 class="text-lg font-semibold text-slate-100">Streaming Control</h2>
+                  <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Manage pulse downlinks</p>
+                </div>
+              </header>
+              <p class="text-sm leading-relaxed text-slate-300">
+                Quotes stream directly from SignalR. Switch the focus symbol from your watchlist or request a fresh Alpha Vantage snapshot to verify pricing.
+              </p>
+              <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button id="refresh-symbol" type="button" class="refresh-button">
+                  <iconify-icon icon="lucide:refresh-cw" class="text-lg" aria-hidden="true"></iconify-icon>
+                  Refresh current symbol
+                </button>
+                <span class="text-xs text-slate-400">
+                  Simulated deltas rebroadcast every <strong class="text-primary/80">3s</strong>.
+                </span>
+              </div>
+            </section>
+
+            <section class="glass-card p-6 animate-slide-up" style="animation-delay: 120ms;">
+              <header class="mb-4 flex items-center gap-3">
+                <span class="action-icon">
+                  <iconify-icon data-icon="mdi:shield-lock-outline"></iconify-icon>
+                </span>
+                <div>
+                  <h2 class="text-lg font-semibold text-slate-100">Trust &amp; Safety</h2>
+                  <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Enterprise ready</p>
+                </div>
+              </header>
+              <ul class="space-y-3 text-sm text-slate-300">
+                <li class="flex items-start gap-3">
+                  <iconify-icon data-icon="mdi:cloud-lock-outline" class="mt-0.5 text-lg text-primary/70"></iconify-icon>
+                  <span>OAuth-ready endpoints with audit trails and tamper-evident logging.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <iconify-icon data-icon="mdi:database-outline" class="mt-0.5 text-lg text-primary/70"></iconify-icon>
+                  <span>Resilient PostgreSQL storage, migrations applied automatically.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <iconify-icon data-icon="mdi:alert-decagram-outline" class="mt-0.5 text-lg text-primary/70"></iconify-icon>
+                  <span>Real-time observability hooks and anomaly detection ready.</span>
+                </li>
+              </ul>
+            </section>
+          </aside>
+
+          <section class="space-y-6">
+            <article class="glass-card px-8 py-7 animate-fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.4em] text-slate-400">Focused symbol</p>
+                  <div class="mt-2 flex items-center gap-3">
+                    <h2 id="focused-symbol" class="text-4xl font-semibold tracking-tight text-slate-100">—</h2>
+                    <span id="company-name" class="badge badge-lg border border-primary/20 bg-primary/10 text-primary/80">—</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-2">
+                  <div class="flex items-center gap-2">
+                    <iconify-icon data-icon="mdi:currency-usd" class="text-xl text-primary/70"></iconify-icon>
+                    <div class="text-right">
+                      <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Current price</p>
+                      <p id="price-display" class="text-5xl font-semibold leading-tight text-slate-100">—</p>
+                    </div>
+                  </div>
+                  <div id="price-change" class="change-indicator change-indicator--hero change-indicator--flat">—</div>
+                </div>
+              </div>
+
+              <div class="mt-6 grid gap-4 md:grid-cols-3">
+                <div class="metric-card">
+                  <div class="metric-card__icon metric-card__icon--positive">
+                    <iconify-icon data-icon="mdi:trending-up"></iconify-icon>
+                  </div>
+                  <div class="metric-card__label">Day high</div>
+                  <div id="day-high" class="metric-card__value">—</div>
+                  <div class="metric-card__hint">Rolling session high water mark.</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-card__icon metric-card__icon--negative">
+                    <iconify-icon data-icon="mdi:trending-down"></iconify-icon>
+                  </div>
+                  <div class="metric-card__label">Day low</div>
+                  <div id="day-low" class="metric-card__value">—</div>
+                  <div class="metric-card__hint">Session drawdown detection.</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-card__icon metric-card__icon--neutral">
+                    <iconify-icon data-icon="mdi:refresh-circle"></iconify-icon>
+                  </div>
+                  <div class="metric-card__label">Prev close</div>
+                  <div id="prev-close" class="metric-card__value">—</div>
+                  <div class="metric-card__hint">Authoritative market close snapshot.</div>
+                </div>
+              </div>
+
+              <div class="mt-6 rounded-3xl border border-white/5 bg-slate-900/60 p-6 shadow-inner-lg">
+                <div class="mb-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs uppercase tracking-[0.35em] text-slate-400">Momentum</p>
+                    <p class="text-sm text-slate-300">30-point rolling sparkline with outlier smoothing</p>
+                  </div>
+                  <div class="flex items-center gap-2 text-sm text-slate-400">
+                    <span class="h-2 w-2 rounded-full bg-primary/70 shadow-[0_0_12px_rgba(59,130,246,0.45)]"></span>
+                    <span>Price action</span>
+                  </div>
+                </div>
+                <div class="h-56">
+                  <canvas id="price-chart" class="h-full w-full"></canvas>
+                </div>
+              </div>
+            </article>
+
+            <article class="glass-card px-8 py-6 animate-fade-in" style="animation-delay: 80ms;">
+              <div class="flex flex-wrap items-center gap-6">
+                <div class="flex items-center gap-3">
+                  <iconify-icon data-icon="mdi:account-group-outline" class="text-2xl text-primary/80"></iconify-icon>
+                  <div>
+                    <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Teams mode</p>
+                    <p class="text-sm text-slate-300">Broadcast dashboards across desks with group-based subscriptions.</p>
+                  </div>
+                </div>
+                <div class="ml-auto flex flex-wrap items-center gap-4 text-xs text-slate-400">
+                  <span class="badge badge-outline border-primary/30 bg-primary/10 text-primary/80">SOC2 ready</span>
+                  <span class="badge badge-outline border-secondary/30 bg-secondary/10 text-secondary/70">Latency &lt; 200ms</span>
+                  <span class="badge badge-outline border-accent/30 bg-accent/10 text-accent/80">Dark mode friendly</span>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <aside class="space-y-6">
+            <section class="glass-card h-full p-6 animate-slide-up">
+              <header class="mb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <iconify-icon data-icon="mdi:radar" class="text-xl text-primary/80"></iconify-icon>
+                  <h2 class="text-lg font-semibold text-slate-100">Live Activity Feed</h2>
+                </div>
+                <span class="text-xs uppercase tracking-[0.2em] text-slate-400">Most recent 20</span>
+              </header>
+              <div id="activity-feed" class="activity-feed"></div>
+            </section>
+
+            <section class="glass-card p-6 animate-slide-up" style="animation-delay: 100ms;">
+              <header class="mb-4 flex items-center gap-3">
+                <span class="action-icon">
+                  <iconify-icon data-icon="mdi:lifebuoy"></iconify-icon>
+                </span>
+                <div>
+                  <h2 class="text-lg font-semibold text-slate-100">Need assistance?</h2>
+                  <p class="text-xs uppercase tracking-[0.3em] text-slate-400">24/7 trading desk support</p>
+                </div>
+              </header>
+              <div class="space-y-3 text-sm text-slate-300">
+                <p class="flex items-start gap-3">
+                  <iconify-icon data-icon="mdi:email-outline" class="mt-0.5 text-lg text-primary/70"></iconify-icon>
+                  <span>Drop us a line at <a href="mailto:support@skyline.markets" class="text-primary/70 underline">support@skyline.markets</a>.</span>
+                </p>
+                <p class="flex items-start gap-3">
+                  <iconify-icon data-icon="mdi:message-text-outline" class="mt-0.5 text-lg text-primary/70"></iconify-icon>
+                  <span>Webhook integrations available for PagerDuty, Teams, and Slack.</span>
+                </p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <section class="px-6 pb-12">
+        <div class="mx-auto grid max-w-6xl gap-4 rounded-3xl border border-white/5 bg-slate-900/60 p-6 shadow-lg backdrop-blur">
+          <div class="grid gap-4 md:grid-cols-3">
+            <div class="trust-card">
+              <iconify-icon data-icon="mdi:lock-check-outline" class="trust-card__icon"></iconify-icon>
+              <h3 class="trust-card__title">Enterprise security</h3>
+              <p class="trust-card__body">Role based access, encrypted credentials, and zero-trust posture from day zero.</p>
+            </div>
+            <div class="trust-card">
+              <iconify-icon data-icon="mdi:chart-areaspline" class="trust-card__icon"></iconify-icon>
+              <h3 class="trust-card__title">Scalable telemetry</h3>
+              <p class="trust-card__body">Seamlessly scale to thousands of clients with SignalR backplanes or Redis.</p>
+            </div>
+            <div class="trust-card">
+              <iconify-icon data-icon="mdi:account-cash-outline" class="trust-card__icon"></iconify-icon>
+              <h3 class="trust-card__title">Transparent pricing</h3>
+              <p class="trust-card__body">Integrate Alpha Vantage or your preferred provider with configurable fallbacks.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="border-t border-white/5 bg-slate-950/70">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+          <p>.NET 8, SignalR, Tailwind, and Alpha Vantage. Streaming data in style.</p>
+          <p>Stay sharp. Markets never sleep.</p>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="https://code.iconify.design/3/3.1.1/iconify.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
